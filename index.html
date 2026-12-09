@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Info Layanan PRS</title>
+<style>
+  :root { --latar:#f6f7f9; --kartu:#ffffff; --teks:#1c2430; --redup:#5b6676; --garis:#e2e6ec;
+          --hijau:#136c3a; --hijau-latar:#e5f5ec; --merah:#a3231a; --merah-latar:#fdeae8;
+          --kuning:#7a5200; --kuning-latar:#fff2d6; --abu:#46505f; --abu-latar:#eceff3; }
+  @media (prefers-color-scheme: dark) {
+    :root { --latar:#10141a; --kartu:#181e27; --teks:#e8ecf2; --redup:#9aa6b6; --garis:#2a3240;
+            --hijau:#7ddfa7; --hijau-latar:#12301f; --merah:#ffaaa2; --merah-latar:#3a1614;
+            --kuning:#ffd27a; --kuning-latar:#33260a; --abu:#c3ccd8; --abu-latar:#252d39; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--latar); color:var(--teks); font:16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  main { max-width:640px; margin:0 auto; padding:24px 16px 40px; }
+  h1 { font-size:1.25rem; margin:0 0 16px; }
+  h2 { font-size:1rem; margin:24px 0 8px; }
+  .utama { border-radius:12px; padding:18px; border:1px solid var(--garis); }
+  .utama strong { display:block; font-size:1.35rem; line-height:1.3; }
+  .utama p { margin:10px 0 0; white-space:pre-line; }
+  .normal   { background:var(--hijau-latar); color:var(--hijau); }
+  .gangguan { background:var(--merah-latar); color:var(--merah); }
+  .pemulihan{ background:var(--kuning-latar); color:var(--kuning); }
+  .belum    { background:var(--abu-latar); color:var(--abu); }
+  ul { list-style:none; margin:0; padding:0; background:var(--kartu); border:1px solid var(--garis); border-radius:12px; }
+  li { display:flex; justify-content:space-between; gap:12px; padding:12px 16px; border-top:1px solid var(--garis); }
+  li:first-child { border-top:0; }
+  .tanda { font-size:.85rem; font-weight:600; border-radius:999px; padding:2px 10px; white-space:nowrap; align-self:center; }
+  .waktu { color:var(--redup); font-size:.9rem; margin:12px 0 0; }
+</style>
+</head>
+<body>
+<!--
+  CARA MENGUBAH ISI HALAMAN (cukup ubah blok di bawah ini, jangan ubah yang lain):
+  1. STATUS dan tiap baris layanan hanya boleh diisi: normal, gangguan, atau pemulihan.
+     Kalau diisi kata lain atau dikosongkan, halaman menulis "Belum ada keterangan" (tidak pernah menganggap normal).
+  2. DIPERBARUI: tulis tanggal dan jam saat Anda mengubah.
+  3. PESAN: kalimat untuk pelanggan. Boleh lebih dari satu baris, tiap baris diawali "PESAN:".
+  4. KONTAK: boleh dikosongkan.
+  Jangan menulis sandi, alamat server, atau rincian teknis di sini. Halaman ini dibaca siapa saja.
+-->
+<script type="text/plain" id="isi">
+STATUS: normal
+DIPERBARUI: 10 Desember 2026, 06.00 WIB
+PESAN: Semua layanan berjalan seperti biasa.
+KONTAK:
+
+Backoffice: normal
+Kasir: normal
+Aplikasi HP: normal
+Situs web: normal
+</script>
+
+<main>
+  <h1>Info Layanan PRS</h1>
+  <noscript><div class="utama belum"><strong>Halaman ini memerlukan JavaScript</strong><p>Nyalakan JavaScript di peramban Anda untuk melihat keterangan layanan.</p></div></noscript>
+  <div id="utama" class="utama belum" hidden><strong id="judul"></strong><p id="pesan"></p></div>
+  <p class="waktu" id="waktu"></p>
+  <h2 id="judul-layanan" hidden>Keadaan tiap layanan</h2>
+  <ul id="layanan" hidden></ul>
+  <p class="waktu" id="kontak"></p>
+</main>
+
+<script id="mesin">
+function bacaIsi(teks) {
+  var KEADAAN = { normal: 1, gangguan: 1, pemulihan: 1 };
+  var h = { status: 'belum', diperbarui: '', pesan: [], kontak: '', layanan: [] };
+  String(teks || '').split(/\r?\n/).forEach(function (baris) {
+    var i = baris.indexOf(':');
+    if (i < 1) return;
+    var kunci = baris.slice(0, i).trim(), nilai = baris.slice(i + 1).trim(), k = kunci.toUpperCase();
+    var kecil = nilai.toLowerCase();
+    var keadaan = Object.prototype.hasOwnProperty.call(KEADAAN, kecil) ? kecil : 'belum';
+    if (k === 'STATUS') h.status = keadaan;
+    else if (k === 'DIPERBARUI') h.diperbarui = nilai;
+    else if (k === 'PESAN') { if (nilai) h.pesan.push(nilai); }
+    else if (k === 'KONTAK') h.kontak = nilai;
+    else h.layanan.push({ nama: kunci, keadaan: keadaan });
+  });
+  // Pengaman: judul "normal" tidak boleh tampil selama ada layanan yang tidak normal.
+  if (h.status === 'normal') {
+    var urutan = ['gangguan', 'pemulihan', 'belum'];
+    for (var u = 0; u < urutan.length; u++) {
+      if (h.layanan.some(function (l) { return l.keadaan === urutan[u]; })) { h.status = urutan[u]; break; }
+    }
+  }
+  return h;
+}
+var JUDUL = { normal: 'Semua layanan berjalan normal', gangguan: 'Sedang ada gangguan', pemulihan: 'Layanan sedang dipulihkan', belum: 'Belum ada keterangan' };
+var LABEL = { normal: 'Normal', gangguan: 'Gangguan', pemulihan: 'Dipulihkan', belum: 'Belum ada keterangan' };
+if (typeof document !== 'undefined') {
+  var h = bacaIsi(document.getElementById('isi').textContent);
+  var kotak = document.getElementById('utama');
+  kotak.className = 'utama ' + h.status;
+  kotak.hidden = false;
+  document.getElementById('judul').textContent = JUDUL[h.status];
+  document.getElementById('pesan').textContent = h.pesan.join('\n');
+  document.getElementById('waktu').textContent = h.diperbarui ? 'Diperbarui: ' + h.diperbarui : 'Waktu pembaruan belum diisi.';
+  document.getElementById('kontak').textContent = h.kontak ? 'Hubungi kami: ' + h.kontak : '';
+  var daftar = document.getElementById('layanan');
+  h.layanan.forEach(function (l) {
+    var li = document.createElement('li'), nama = document.createElement('span'), tanda = document.createElement('span');
+    nama.textContent = l.nama;
+    tanda.textContent = LABEL[l.keadaan];
+    tanda.className = 'tanda ' + l.keadaan;
+    li.appendChild(nama); li.appendChild(tanda); daftar.appendChild(li);
+  });
+  daftar.hidden = h.layanan.length === 0;
+  document.getElementById('judul-layanan').hidden = h.layanan.length === 0;
+}
+</script>
+</body>
+</html>
